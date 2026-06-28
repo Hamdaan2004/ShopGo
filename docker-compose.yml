@@ -1,0 +1,30 @@
+version: '3.8' 
+ 
+services: 
+  shopgo-api: 
+    build: . 
+    container_name: shopgo_api_dev 
+    ports: 
+      - "5000:5000" 
+    environment: 
+      - NODE_ENV=development 
+      - PORT=5000 
+      - DATABASE_URL=postgres://shopgo_admin:shopgo_secure_pass@shopgo-db:5432/shopgo_db 
+    depends_on: 
+      - shopgo-db 
+ 
+  shopgo-db: 
+    image: postgres:15-alpine 
+    container_name: shopgo_db_dev 
+    ports: 
+      - "5432:5432" 
+    environment: 
+      - POSTGRES_USER=shopgo_admin 
+      - POSTGRES_PASSWORD=shopgo_secure_pass 
+      - POSTGRES_DB=shopgo_db 
+    volumes: 
+      - shopgo_dev_postgres_data:/var/lib/postgresql/data
+      - ./schema/init.sql:/docker-entrypoint-initdb.d/init.sql
+ 
+volumes: 
+  shopgo_dev_postgres_data:
