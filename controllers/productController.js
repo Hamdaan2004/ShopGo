@@ -47,7 +47,7 @@ const getProductById = async (req, res) => {
 // @access  Public (Will protect later with Auth)
 const createProduct = async (req, res) => {
     try {
-        const { name, description, price, inventory, image_url } = req.body;
+        const { name, description, price, stock_quantity, image_url } = req.body;
 
         // Basic validation
         if (!name || !price) {
@@ -58,11 +58,11 @@ const createProduct = async (req, res) => {
         }
 
         const queryText = `
-            INSERT INTO products (name, description, price, inventory, image_url)
+            INSERT INTO products (name, description, price, stock_quantity, image_url)
             VALUES ($1, $2, $3, $4, $5)
             RETURNING *
         `;
-        const values = [name, description, price, inventory || 0, image_url || null];
+        const values = [name, description, price, stock_quantity || 0, image_url || null];
         const result = await db.query(queryText, values);
 
         res.status(201).json({
@@ -81,7 +81,7 @@ const createProduct = async (req, res) => {
 const updateProduct = async (req, res) => {
     try {
         const { id } = req.params;
-        const { name, description, price, inventory, image_url } = req.body;
+        const { name, description, price, stock_quantity, image_url } = req.body;
 
         // Verify the item exists first
         const checkExist = await db.query('SELECT * FROM products WHERE id = $1', [id]);
@@ -94,7 +94,7 @@ const updateProduct = async (req, res) => {
 
         const queryText = `
             UPDATE products
-            SET name = $1, description = $2, price = $3, inventory = $4, image_url = $5
+            SET name = $1, description = $2, price = $3, stock_quantity = $4, image_url = $5, updated_at = CURRENT_TIMESTAMP
             WHERE id = $6
             RETURNING *
         `;
@@ -102,7 +102,7 @@ const updateProduct = async (req, res) => {
             name || checkExist.rows[0].name,
             description !== undefined ? description : checkExist.rows[0].description,
             price || checkExist.rows[0].price,
-            inventory !== undefined ? inventory : checkExist.rows[0].inventory,
+            stock_quantity !== undefined ? stock_quantity : checkExist.rows[0].stock_quantity,
             image_url !== undefined ? image_url : checkExist.rows[0].image_url,
             id
         ];

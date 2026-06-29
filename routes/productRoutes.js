@@ -8,12 +8,12 @@ const {
     deleteProduct 
 } = require('../controllers/productController');
 
-// Routes mapping to /api/products
+// /api/products
 router.route('/')
     .get(getProducts)
     .post(createProduct);
 
-// Routes mapping to /api/products/:id
+// /api/products/:id
 router.route('/:id')
     .get(getProductById)
     .put(updateProduct)

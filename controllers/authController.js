@@ -1,5 +1,13 @@
 const db = require('../config/db');
 const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken'); // <-- 1. IMPORT JWT
+
+// Helper function to generate JWT
+const generateToken = (id) => {
+    return jwt.sign({ id }, process.env.JWT_SECRET, {
+        expiresIn: '30d', // Token remains valid for 30 days
+    });
+};
 
 // @desc    Register a new user
 // @route   POST /api/auth/register
@@ -27,23 +35,25 @@ const registerUser = async (req, res) => {
             });
         }
 
-        // === SECURE HASHING ADDED HERE ===
+        // === SECURE HASHING ===
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
-        // ==================================
+        // ======================
 
         const queryText = `
             INSERT INTO users (username, email, password_hash)
             VALUES ($1, $2, $3)
             RETURNING id, username, email, created_at
         `;
-        // Pass hashedPassword to the query instead of the raw password
         const result = await db.query(queryText, [username, email, hashedPassword]);
+        const newUser = result.rows[0];
 
+        // 2. ATTACH JWT TO REGISTER RESPONSE
         res.status(201).json({
             status: 'success',
             message: 'User registered successfully!',
-            user: result.rows[0]
+            user: newUser,
+            token: generateToken(newUser.id)
         });
     } catch (error) {
         console.error('Registration error:', error);
@@ -54,8 +64,6 @@ const registerUser = async (req, res) => {
 // @desc    Authenticate user & get token
 // @route   POST /api/auth/login
 // @access  Public
-// @desc    Authenticate user & get token
-// @route   POST /api/auth/login
 const loginUser = async (req, res) => {
     try {
         const { email, password } = req.body;
@@ -88,6 +96,7 @@ const loginUser = async (req, res) => {
         }
         // ==================================
 
+        // 3. ATTACH JWT TO LOGIN RESPONSE
         res.status(200).json({
             status: 'success',
             message: 'Logged in successfully!',
@@ -95,7 +104,8 @@ const loginUser = async (req, res) => {
                 id: user.id,
                 username: user.username,
                 email: user.email
-            }
+            },
+            token: generateToken(user.id)
         });
     } catch (error) {
         console.error('Login error:', error);
