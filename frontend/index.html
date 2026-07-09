@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopGo Portal</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f6f9; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 800px; margin: 400px auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .login-box { display: flex; flex-direction: column; gap: 15px; max-width: 350px; margin: 0 auto; }
+        input, select, button { padding: 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; }
+        button { background: #0070f3; color: white; border: none; cursor: pointer; font-weight: bold; }
+        button:hover { background: #0051cb; }
+        .dashboard { display: none; }
+        .badge { display: inline-block; padding: 6px 12px; background: #e2e8f0; border-radius: 20px; font-size: 14px; font-weight: bold; }
+        .system-card { border-left: 5px solid #0070f3; background: #f8fafc; padding: 20px; margin-top: 20px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="loginView" class="login-box">
+        <h2>ShopGo Central Portal</h2>
+        <p>Select your simulation profile to launch a runtime user instance:</p>
+        <input type="email" id="email" value="test@example.com" placeholder="Email Address">
+        <select id="roleSelector">
+            <option value="customer">🛒 Standard Customer Instance</option>
+            <option value="inventory_manager">📦 Inventory Manager Instance</option>
+            <option value="accountant">📈 Revenue & Tax Accountant Instance</option>
+        </select>
+        <button onclick="simulateLogin()">Launch Instance</button>
+    </div>
+
+    <div id="dashboardView" class="dashboard">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 15px;">
+            <h2>ShopGo System Workspace</h2>
+            <button onclick="logout()" style="background: #e53e3e; padding: 8px 14px; font-size: 14px;">Exit Instance</button>
+        </div>
+        
+        <p>Active User: <span id="userDisplay" style="font-weight: bold;"></span></p>
+        <p>Role Security Context: <span id="roleBadge" class="badge"></span></p>
+
+        <div id="subsystemContainer"></div>
+    </div>
+</div>
+
+<script>
+    // This state object dictates exactly what the single frontend layout morphs into
+    let appState = {
+        isAuthenticated: false,
+        user: null,
+        token: null
+    };
+
+    function simulateLogin() {
+        const email = document.getElementById('email').value;
+        const selectedRole = document.getElementById('roleSelector').value;
+
+        // In a real app, this data arrives inside a signed JWT from your Express API
+        appState.isAuthenticated = true;
+        appState.user = {
+            username: email.split('@')[0].toUpperCase(),
+            role: selectedRole
+        };
+        appState.token = "simulated_secure_jwt_token";
+
+        renderFrontend();
+    }
+
+    function renderFrontend() {
+        const loginView = document.getElementById('loginView');
+        const dashboardView = document.getElementById('dashboardView');
+        const subsystemContainer = document.getElementById('subsystemContainer');
+
+        if (!appState.isAuthenticated) {
+            loginView.style.display = 'flex';
+            dashboardView.style.display = 'none';
+            return;
+        }
+
+        // Switch layouts cleanly
+        loginView.style.display = 'none';
+        dashboardView.style.display = 'block';
+
+        document.getElementById('userDisplay').innerText = appState.user.username;
+        document.getElementById('roleBadge').innerText = appState.user.role.toUpperCase();
+
+        // CONDITIONAL RENDERING: Building the custom view for the user instance dynamically
+        if (appState.user.role === 'customer') {
+            subsystemContainer.innerHTML = `
+                <div class="system-card" style="border-color: #319795;">
+                    <h3>🛒 E-Commerce Customer Storefront</h3>
+                    <p>Welcome to your shopping hub. Your individual cart items are tracked locally.</p>
+                    <button onclick="makeBackendCall('/api/cart')">Fetch Personal Cart Data</button>
+                </div>`;
+        } 
+        else if (appState.user.role === 'inventory_manager') {
+            subsystemContainer.innerHTML = `
+                <div class="system-card" style="border-color: #dd6b20;">
+                    <h3>📦 Global Inventory Management</h3>
+                    <p>Full administrative write access to product variants, stock metrics, and supplier lines.</p>
+                    <button onclick="makeBackendCall('/api/inventory')">Query Warehouse Quantities</button>
+                </div>`;
+        } 
+        else if (appState.user.role === 'accountant') {
+            subsystemContainer.innerHTML = `
+                <div class="system-card" style="border-color: #3182ce;">
+                    <h3>📈 Revenue & Tax Ledger Filing</h3>
+                    <p>Internal access to Stripe transactional processing pipelines and quarterly bookkeeping margins.</p>
+                    <button onclick="makeBackendCall('/api/payments/checkout')">Audit Revenue Logs</button>
+                </div>`;
+        }
+    }
+
+    function makeBackendCall(endpoint) {
+        alert(`Frontend safely transmitting JWT token context to Backend!\n\nDestination Router: http://localhost:5000${endpoint}\nSecurity Header: Authorization: Bearer ${appState.token}`);
+    }
+
+    function logout() {
+        appState.isAuthenticated = false;
+        appState.user = null;
+        appState.token = null;
+        renderFrontend();
+    }
+</script>
+
+</body>
+</html>
